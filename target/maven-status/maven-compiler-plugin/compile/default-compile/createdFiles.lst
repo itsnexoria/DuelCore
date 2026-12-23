@@ -1,0 +1,14 @@
+me/duelcore/Placeholders.class
+me/duelcore/Kits.class
+me/duelcore/Game.class
+me/duelcore/Match$Request.class
+me/duelcore/Game$Hit.class
+me/duelcore/Ui.class
+me/duelcore/Match$Duel.class
+me/duelcore/Match.class
+me/duelcore/Ui$Menu.class
+me/duelcore/Match$Snapshot.class
+me/duelcore/Core.class
+me/duelcore/Match$Queued.class
+me/duelcore/Build.class
+me/duelcore/Stats.class
