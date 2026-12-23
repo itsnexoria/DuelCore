@@ -5,9 +5,14 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -54,9 +59,56 @@ class Match {
 
     Set<Duel> active() { return new HashSet<>(duels.values()); }
 
+    /** Horizontal centre of an arena, used for build limits and entity cleanup. */
+    Location arenaCenter(String arena) {
+        Location one = core.getConfig().getLocation("arenas." + arena + ".1");
+        if (one == null || one.getWorld() == null) return null;
+        Location two = core.getConfig().getLocation("arenas." + arena + ".2");
+        double x = one.getX(), z = one.getZ();
+        if (two != null && one.getWorld().equals(two.getWorld())) {
+            x = (x + two.getX()) / 2;
+            z = (z + two.getZ()) / 2;
+        }
+        return new Location(one.getWorld(), x, one.getY(), z);
+    }
+
+    boolean tracked(Block block) {
+        return duels.values().stream().anyMatch(d -> d.changed.containsKey(block));
+    }
+
+    private static final Set<EntityType> CLEANUP_TYPES = EnumSet.of(
+            EntityType.END_CRYSTAL, EntityType.TNT, EntityType.FALLING_BLOCK,
+            EntityType.ARROW, EntityType.SPECTRAL_ARROW, EntityType.TRIDENT,
+            EntityType.WIND_CHARGE, EntityType.BREEZE_WIND_CHARGE,
+            EntityType.SNOWBALL, EntityType.EGG, EntityType.ENDER_PEARL,
+            EntityType.EXPERIENCE_BOTTLE, EntityType.SPLASH_POTION, EntityType.LINGERING_POTION,
+            EntityType.AREA_EFFECT_CLOUD, EntityType.ITEM, EntityType.FIREWORK_ROCKET,
+            EntityType.FISHING_BOBBER, EntityType.MINECART, EntityType.TNT_MINECART,
+            EntityType.CHEST_MINECART, EntityType.HOPPER_MINECART, EntityType.FURNACE_MINECART);
+
+    private void cleanupArena(Duel d) {
+        Location center = arenaCenter(d.arena);
+        if (center == null) return;
+        double radius = core.getConfig().getDouble("build-radius", 180);
+        Location middle = center.clone();
+        middle.setY(center.getY() + 64);
+        for (Entity entity : center.getWorld().getNearbyEntities(middle, radius, 256, radius)) {
+            if (!CLEANUP_TYPES.contains(entity.getType())) continue;
+            double dx = entity.getLocation().getX() - middle.getX();
+            double dz = entity.getLocation().getZ() - middle.getZ();
+            if (dx * dx + dz * dz <= radius * radius) entity.remove();
+        }
+    }
+
     void restore(Duel d) {
         d.changed.forEach((block, data) -> block.setBlockData(data, false));
         d.changed.clear();
+        cleanupArena(d);
+    }
+
+    private boolean hasTotem(Player p) {
+        return p.getInventory().getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING
+                || p.getInventory().getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING;
     }
 
     private void snapshot(Duel d, Player p, double health) {
@@ -216,6 +268,7 @@ class Match {
         p.setAbsorptionAmount(0);
         p.setFireTicks(0);
         p.setFallDistance(0);
+        p.setCooldown(org.bukkit.Material.ENDER_PEARL, 0);
         p.setGameMode(core.kits.isBuild(d.kit) ? GameMode.SURVIVAL : GameMode.ADVENTURE);
         p.teleport(core.getConfig().getLocation(path));
         core.kits.give(p, d.kit);
@@ -233,6 +286,7 @@ class Match {
 
     void damage(EntityDamageEvent e, Player p, Player by) {
         Duel d = duel(p);
+        if (d == null) { e.setCancelled(true); return; }
         if (d.countdown >= 0 || (by != null && by != d.other(p))) { e.setCancelled(true); return; }
         String mode = core.kits.mode(d.kit);
         if (!mode.isEmpty()) {
@@ -248,8 +302,11 @@ class Match {
         }
         if (by != null) { if (by.equals(d.a)) d.hitsA++; else d.hitsB++; }
         if (e.getFinalDamage() >= p.getHealth()) {
+            if (hasTotem(p)) return; // let vanilla consume the totem instead of ending the round
             e.setCancelled(true);
             lose(p);
+        } else if (by != null && e.getDamageSource().getDirectEntity() instanceof AbstractArrow) {
+            Core.msg(by, p.getName() + " is at &c" + Core.hearts(p.getHealth() - e.getFinalDamage()) + " hearts");
         }
     }
 
@@ -285,7 +342,7 @@ class Match {
 
     private void finish(Duel d, Player winner) {
         Player loser = d.other(winner);
-        double hearts = Math.ceil(winner.getHealth()) / 2;
+        String hearts = Core.hearts(winner.getHealth());
         int change = core.stats.duel(winner, loser, d.kit, d.ranked);
         String elo = d.ranked ? " (" + change + " Elo)" : "";
         Core.msg(winner, "&aYou won" + elo + "&7. " + hearts + " hearts left, "

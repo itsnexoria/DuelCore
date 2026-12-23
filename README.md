@@ -5,13 +5,13 @@ Duels and KitPvP core for a standalone Paper backend behind Velocity.
 **Status:** not yet compiled or tested. Try it on a staging copy first.
 
 ## Requirements
-- Paper 26.2+ and Java 25 (check with `/version`)
+- Paper 1.21.11 and Java 21 (check with `/version`)
 - Maven, to build
 
 ## Build and install
 1. `mvn package`
 2. Stop the server and back up `plugins/` and your worlds.
-3. Copy `target/DuelCore-2.5.jar` to `plugins/`.
+3. Copy `target/DuelCore-3.0.jar` to `plugins/`.
 4. If v1 was installed, back up and delete `plugins/DuelCore/config.yml`.
 5. Start the server and check the console.
 
@@ -25,15 +25,19 @@ Duels and KitPvP core for a standalone Paper backend behind Velocity.
 1. `/setspawn`
 2. `/setffa`
 3. For each arena: `/arena set <name> 1`, `/arena set <name> 2`
-4. Sumo platform: `/arena tag <name> sumo`. You fall out 3 blocks below spawn 1.
+4. Tag every arena as buildable: `/arena tag <name> build`
 
 Each arena holds one match at a time, so make several.
 
-## BuildUHC
-- Needs its own arena: `/arena tag <name> build`. Placed blocks are removed after each round; a server crash leaves them behind.
-- Upgrading: copy `builduhc` and `build-height` from the jar's `config.yml` into yours.
+## Build arenas and reset
+- All kits in the default config are buildable and use arenas tagged `build`, including crystal, SMP and trapper kits.
+- Player-placed blocks, buckets, liquid flow, crystals and other duel entities are cleaned up at the start of every round and when a match ends.
+- Arena blocks are protected from players and explosions. A server crash can leave placed blocks behind.
+- `build-height` (above spawn 1) and `build-radius` (from the midpoint of the two spawns) limit where players can build.
+- `duel-only: true` hides crystal/trapper-style kits from FFA. FFA kits run in adventure mode without building.
+- `ffa-kits` in `config.yml` sets a curated FFA pool; leave it empty to allow every non-duel-only kit in FFA.
+- WorldGuard must allow building and PvP in the arena world.
 - Add `inv` to CommandWhitelist. If `/inv` opens an Essentials command, use `/duelcore:inv` or alias it in `commands.yml`.
-- WorldGuard must allow building in build arenas.
 
 ## Other plugins
 | Plugin | Action |
@@ -64,6 +68,9 @@ Admins (`duelcore.admin`): `/setspawn /setffa /arena /dcreload`
 ## Kits (`config.yml`)
 - Item: `MATERIAL amount [enchant:level] [potion:type]`
 - Effects: `[speed:2]`
-- Options: `mode` (`boxing` or `sumo`), `rounds`, `arena` (tag), `soup`
+- Options: `display`, `description`, `icon`, `build`, `duel-only`, `no-regen`, `mode` (`boxing`), `rounds`, `arena` (tag), `soup`
+- Default kits: nodebuff, debuff, soup, archer, axe, boxing, gapple, crystal, smp, mace, breach, trident, crossbow, vanilla, iron, diamond, netherite, tank, assassin, glass, trapper, classic, combo, regen, uhc, shieldless, spear, cart, diamondpot, netheritepot, pearl, skywars, sg, sword, heroes, onlysword, sniper
+- BuildUHC and Sumo kits are intentionally not included yet.
+- Kits that need blocks, rails, crystals or buckets are marked `duel-only` and hidden from FFA. Additional kits can be excluded from FFA via `ffa-kits` without affecting duels.
 
 `/dcreload` applies changes. Stats, Elo and layouts are in `stats.yml`.

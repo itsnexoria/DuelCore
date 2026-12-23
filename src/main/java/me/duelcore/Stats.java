@@ -8,6 +8,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 class Stats {
@@ -27,13 +29,20 @@ class Stats {
 
     String name(String id) { return data.getString(id + ".name", "?"); }
 
-    /** Top 10 player ids for a stat key, best first. */
-    List<String> ranked(String key) {
-        return data.getKeys(false).stream()
+    private record Board(List<String> ids, long expires) {}
+    private final Map<String, Board> boards = new HashMap<>();
+
+    /** Top 10 player ids for a stat key, best first. Cached for 10 seconds. */
+    synchronized List<String> ranked(String key) {
+        Board cached = boards.get(key);
+        if (cached != null && cached.expires > System.currentTimeMillis()) return cached.ids;
+        List<String> ids = data.getKeys(false).stream()
                 .filter(id -> data.isSet(id + "." + key))
                 .sorted(Comparator.comparingInt((String id) -> get(id, key)).reversed())
                 .limit(10)
                 .toList();
+        boards.put(key, new Board(ids, System.currentTimeMillis() + 10_000));
+        return ids;
     }
 
     private void add(Player p, String key) {

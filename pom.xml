@@ -2,11 +2,11 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>me.duelcore</groupId>
   <artifactId>DuelCore</artifactId>
-  <version>2.5</version>
+  <version>3.0</version>
   <properties>
-    <maven.compiler.release>25</maven.compiler.release>
+    <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <paper.version>26.2.build.89-stable</paper.version>
+    <paper.version>1.21.11-R0.1-SNAPSHOT</paper.version>
   </properties>
   <build>
     <plugins>

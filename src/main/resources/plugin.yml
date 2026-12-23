@@ -1,7 +1,7 @@
 name: DuelCore
-version: '2.5'
+version: '3.0'
 main: me.duelcore.Core
-api-version: '26.2'
+api-version: '1.21.11'
 softdepend: [Multiverse-Core, Essentials, PlaceholderAPI]
 commands:
   kit: {description: Join FFA, usage: "/kit [name]"}

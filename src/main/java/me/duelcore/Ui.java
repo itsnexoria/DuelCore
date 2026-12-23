@@ -39,11 +39,14 @@ class Ui {
     }
 
     void kitMenu(Player p, String title, Predicate<String> filter, Consumer<String> pick) {
+        List<String> kits = core.kits.names().stream().filter(filter).limit(54).toList();
+        int rows = Math.max(1, (kits.size() + 8) / 9);
         Menu menu = new Menu();
-        menu.inv = Bukkit.createInventory(menu, 27, title);
-        for (String kit : core.kits.names()) {
-            if (!filter.test(kit) || menu.actions.size() == 27) continue;
-            menu.inv.setItem(menu.actions.size(), item(core.kits.icon(kit), "§b" + kit, null));
+        menu.inv = Bukkit.createInventory(menu, rows * 9, title);
+        for (String kit : kits) {
+            String description = core.kits.description(kit);
+            menu.inv.setItem(menu.actions.size(), item(core.kits.icon(kit), core.kits.display(kit),
+                    description == null ? List.of() : List.of("§7" + description), null));
             menu.actions.add(() -> pick.accept(kit));
         }
         p.openInventory(menu.inv);
@@ -56,14 +59,19 @@ class Ui {
         for (int i = 0; i < s.items().length && i < 45; i++)
             if (s.items()[i] != null) menu.inv.setItem(i, s.items()[i].clone());
         menu.inv.setItem(49, item(Material.PAPER,
-                "§f" + Math.ceil(s.health()) / 2 + " hearts, " + s.hits() + " hits", null));
+                "§f" + Core.hearts(s.health()) + " hearts, " + s.hits() + " hits", null));
         viewer.openInventory(menu.inv);
     }
 
     private ItemStack item(Material type, String name, String action) {
+        return item(type, name, List.of(), action);
+    }
+
+    private ItemStack item(Material type, String name, List<String> lore, String action) {
         ItemStack item = new ItemStack(type);
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(name);
+        if (!lore.isEmpty()) meta.setLore(lore);
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         if (action != null) meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, action);
         item.setItemMeta(meta);
@@ -95,7 +103,7 @@ class Ui {
                 boolean ranked = action.equals("ranked");
                 kitMenu(p, ranked ? "Ranked" : "Unranked", k -> true, k -> core.match.enqueue(p, k, ranked));
             }
-            case "ffa" -> kitMenu(p, "FFA", k -> core.kits.mode(k).isEmpty() && !core.kits.isBuild(k), k -> core.game.joinFfa(p, k));
+            case "ffa" -> kitMenu(p, "FFA", core.kits::isFfaAllowed, k -> core.game.joinFfa(p, k));
             case "edit" -> kitMenu(p, "Edit kit", k -> true, k -> core.game.edit(p, k));
             case "again" -> {
                 Match.Queued q = core.match.again.get(p.getUniqueId());
@@ -110,6 +118,7 @@ class Ui {
     // ---- sidebar ----
 
     private static final int LINES = 6;
+    private final Map<UUID, List<String>> sidebarLines = new HashMap<>();
 
     private Scoreboard create() {
         Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
@@ -117,11 +126,7 @@ class Ui {
                 "§b§l" + core.getConfig().getString("server-name", "DUELS"));
         side.setDisplaySlot(DisplaySlot.SIDEBAR);
         side.numberFormat(NumberFormat.blank());
-        for (int i = 0; i < LINES; i++) {
-            String entry = "§" + i + "§r";
-            board.registerNewTeam("l" + i).addEntry(entry);
-            side.getScore(entry).setScore(LINES - i);
-        }
+        board.registerNewTeam("dc");
         Objective hp = board.registerNewObjective("hp", Criteria.HEALTH, "§c❤");
         hp.setDisplaySlot(DisplaySlot.BELOW_NAME);
         return board;
@@ -156,14 +161,28 @@ class Ui {
 
     void tick() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getScoreboard().getObjective("side") == null) p.setScoreboard(create());
-            List<String> lines = lines(p);
-            for (int i = 0; i < LINES; i++)
-                p.getScoreboard().getTeam("l" + i).setPrefix(i < lines.size() ? lines.get(i) : "");
+            Scoreboard board = p.getScoreboard();
+            boolean own = board.getObjective("side") != null && board.getTeam("dc") != null;
+            List<String> lines = lines(p).stream()
+                    .filter(line -> line != null && !line.isEmpty()).limit(LINES).toList();
+            if (!own) {
+                board = create();
+                p.setScoreboard(board);
+                sidebarLines.remove(p.getUniqueId());
+            }
+            if (lines.equals(sidebarLines.get(p.getUniqueId()))) continue;
+            Objective side = board.getObjective("side");
+            for (String entry : new ArrayList<>(board.getEntries())) board.resetScores(entry);
+            for (int i = 0; i < lines.size(); i++) {
+                String entry = lines.get(i) + "§r§" + Integer.toHexString(i);
+                side.getScore(entry).setScore(lines.size() - i);
+            }
+            sidebarLines.put(p.getUniqueId(), lines);
         }
     }
 
     void remove(Player p) {
+        sidebarLines.remove(p.getUniqueId());
         p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
     }
 }

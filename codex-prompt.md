@@ -10,7 +10,7 @@ Ask me for the server directory, and whether it is a staging copy or live.
 - Change only what setup needs. Don't guess a plugin's config keys; read its files.
 
 ## Tasks
-1. Check the server's Paper and Java versions. If below Paper 26.2 or Java 25, stop and tell me. Set `paper.version` in `pom.xml` to match the server.
+1. Check the server's Paper and Java versions. If below Paper 1.21.11 or Java 21, stop and tell me. Set `paper.version` in `pom.xml` to match the server.
 2. Run `mvn package`. Fix compile errors with minimal changes, keeping behaviour. Report each fix.
 3. Review the code for bugs, especially match cleanup on quit, inventory wiping, the kit editor (item duplication) and command conflicts.
 4. Install the jar and apply the "Velocity" and "Other plugins" sections of the README. Check `SlabKits` and CraftingStore for KitPvP dependencies and tell me what you find.

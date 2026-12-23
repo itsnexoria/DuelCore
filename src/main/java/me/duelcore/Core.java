@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Locale;
 
 public class Core extends JavaPlugin {
     Kits kits;
@@ -62,6 +63,11 @@ public class Core extends JavaPlugin {
         to.sendMessage(ChatColor.translateAlternateColorCodes('&', "&8[&bDuels&8] &7" + text));
     }
 
+    static String hearts(double health) {
+        double h = Math.max(0, health) / 2;
+        return h == Math.rint(h) ? String.valueOf((int) h) : String.format(Locale.ROOT, "%.1f", h);
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] a) {
         if (!(sender instanceof Player p)) {
@@ -71,7 +77,7 @@ public class Core extends JavaPlugin {
         switch (cmd.getName()) {
             case "kit" -> {
                 if (a.length > 0) game.joinFfa(p, a[0].toLowerCase());
-                else ui.kitMenu(p, "FFA", k -> kits.mode(k).isEmpty() && !kits.isBuild(k), k -> game.joinFfa(p, k));
+                else ui.kitMenu(p, "FFA", kits::isFfaAllowed, k -> game.joinFfa(p, k));
             }
             case "duel" -> {
                 if (a.length == 0) return false;
@@ -122,7 +128,11 @@ public class Core extends JavaPlugin {
                 }
                 if (a.length == 1 && a[0].equalsIgnoreCase("list")) {
                     var s = getConfig().getConfigurationSection("arenas");
-                    msg(p, "Arenas: " + (s == null ? "none" : String.join(", ", s.getKeys(false))));
+                    if (s == null) msg(p, "Arenas: none");
+                    else for (String n : s.getKeys(false))
+                        msg(p, "&f" + n + " &7[" + s.getString(n + ".tag", "normal") + "] "
+                                + (!s.isSet(n + ".1") || !s.isSet(n + ".2") ? "&cmissing a spawn"
+                                : match.arenaInUse(n) ? "&ein use" : "&aready"));
                 } else if (a.length == 2 && a[0].equalsIgnoreCase("delete")) {
                     if (match.arenaInUse(a[1])) msg(p, "That arena is in use.");
                     else {

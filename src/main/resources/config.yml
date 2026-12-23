@@ -1,14 +1,48 @@
 # item format: MATERIAL amount [enchant:level] [potion:type]
 # armor slots are filled automatically by material name
+# kit options:
+#   build: allow block placement/breaking in this kit's duels and reset changes
+#   duel-only: hide from FFA while still allowing normal duels (use for crystal/trap kits that need building)
+#   no-regen: disable natural regeneration
+#   mode: boxing (sumo support remains in code for later)
+#   rounds: round wins needed
+#   arena: arena tag this kit requires
+#   soup: right-click mushroom stew heals
 default-duel-kit: nodebuff
 lobby-server: lobby      # server name in your proxy config
 server-name: DUELS       # scoreboard title
 match-time-limit: 600    # seconds, then draw
-build-height: 8          # blocks above arena spawn 1
-# kit options: build, no-regen, mode (boxing|sumo), rounds (wins needed), arena (tag), soup
+build-height: 64         # blocks above arena spawn 1
+build-radius: 180        # horizontal build distance from the midpoint of arena spawns
+pearl-cooldown: 16       # seconds
+# Curated FFA kit pool. Duels still allow every kit. Remove this list (or leave it empty)
+# to allow every non-duel-only kit in FFA again.
+ffa-kits:
+  - nodebuff
+  - soup
+  - gapple
+  - archer
+  - axe
+  - crossbow
+  - vanilla
+  - iron
+  - diamond
+  - assassin
+  - classic
+  - combo
+  - regen
+  - pearl
+  - sg
+  - sword
+  - onlysword
+  - sniper
 kits:
   nodebuff:
+    display: '&bNoDebuff'
+    description: 'Classic potion duel: pearls, strong healing and speed.'
     icon: SPLASH_POTION
+    arena: build
+    build: true
     items:
       - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
       - ENDER_PEARL 16
@@ -19,79 +53,623 @@ kits:
       - DIAMOND_LEGGINGS 1 protection:2 unbreaking:3
       - DIAMOND_BOOTS 1 protection:2 unbreaking:3
     effects: [speed:2]
+  debuff:
+    display: '&5Debuff'
+    description: 'Harm, poison and slowness potions to pressure your opponent.'
+    icon: LINGERING_POTION
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - ENDER_PEARL 16
+      - SPLASH_POTION 8 potion:strong_harming
+      - SPLASH_POTION 6 potion:strong_poison
+      - SPLASH_POTION 6 potion:strong_slowness
+      - SPLASH_POTION 10 potion:strong_healing
+      - COOKED_BEEF 64
+      - DIAMOND_HELMET 1 protection:2 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:3
+    effects: [speed:2]
   soup:
+    display: '&eSoup'
+    description: 'Heal mid-fight with mushroom stew while landing sword combos.'
     icon: MUSHROOM_STEW
+    arena: build
+    build: true
     soup: true
     items:
-      - DIAMOND_SWORD 1 sharpness:1
-      - MUSHROOM_STEW 35
-      - IRON_HELMET 1
-      - IRON_CHESTPLATE 1
-      - IRON_LEGGINGS 1
-      - IRON_BOOTS 1
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:3
+      - MUSHROOM_STEW 32
+      - GOLDEN_APPLE 2
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:1]
   archer:
+    display: '&aArcher'
+    description: 'Powerful bow, fast movement and golden apples to kite.'
     icon: BOW
+    arena: build
+    build: true
     items:
-      - STONE_SWORD 1
-      - BOW 1 power:2 infinity:1
+      - BOW 1 power:3 punch:1 infinity:1 unbreaking:3
       - ARROW 1
-      - GOLDEN_APPLE 5
+      - STONE_SWORD 1 sharpness:2 unbreaking:2
+      - GOLDEN_APPLE 8
       - CHAINMAIL_HELMET 1 protection:2
       - LEATHER_CHESTPLATE 1 protection:2
       - LEATHER_LEGGINGS 1 protection:2
       - CHAINMAIL_BOOTS 1 protection:2
-    effects: [speed:1]
+    effects: [speed:2]
   axe:
+    display: '&6Axe'
+    description: 'Axe and shield fighting with a crossbow backup.'
     icon: DIAMOND_AXE
+    arena: build
+    build: true
     items:
-      - DIAMOND_AXE 1
-      - DIAMOND_SWORD 1
-      - CROSSBOW 1
-      - ARROW 6
+      - DIAMOND_AXE 1 sharpness:2 unbreaking:3 efficiency:2
+      - DIAMOND_SWORD 1 unbreaking:3
+      - CROSSBOW 1 quick_charge:2 piercing:2
+      - ARROW 8
       - SHIELD 1
-      - GOLDEN_APPLE 3
-      - DIAMOND_HELMET 1
-      - DIAMOND_CHESTPLATE 1
-      - DIAMOND_LEGGINGS 1
-      - DIAMOND_BOOTS 1
+      - GOLDEN_APPLE 4
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:1]
   boxing:
-    icon: DIAMOND_CHESTPLATE
+    display: '&cBoxing'
+    description: 'First to 100 stick hits wins. No damage, just knockback.'
+    icon: STICK
+    arena: build
+    build: true
     mode: boxing
     items:
       - STICK 1
     effects: [speed:2]
-  sumo:
-    icon: SLIME_BALL
-    mode: sumo
-    arena: sumo
-    rounds: 2
-    items: []
   gapple:
+    display: '&6GApple'
+    description: 'Enchanted golden apples, strong armour and heavy sword hits.'
     icon: ENCHANTED_GOLDEN_APPLE
+    arena: build
+    build: true
     items:
-      - DIAMOND_SWORD 1 sharpness:4
+      - DIAMOND_SWORD 1 sharpness:4 unbreaking:3
       - ENCHANTED_GOLDEN_APPLE 8
-      - DIAMOND_HELMET 1 protection:4
-      - DIAMOND_CHESTPLATE 1 protection:4
-      - DIAMOND_LEGGINGS 1 protection:4
-      - DIAMOND_BOOTS 1 protection:4
+      - DIAMOND_HELMET 1 protection:4 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:4 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:4 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:4 unbreaking:3
     effects: [speed:2, strength:1]
-  builduhc:
+  crystal:
+    display: '&dCrystal'
+    description: 'Crystal PvP with obsidian, end crystals, anchors and totems.'
+    icon: END_CRYSTAL
+    arena: build
+    build: true
+    duel-only: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - ENDER_PEARL 16
+      - END_CRYSTAL 32
+      - OBSIDIAN 64
+      - GLOWSTONE 64
+      - RESPAWN_ANCHOR 16
+      - TOTEM_OF_UNDYING 2
+      - GOLDEN_APPLE 16
+      - DIAMOND_HELMET 1 protection:3 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:3 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:3 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:3 unbreaking:3 feather_falling:4
+    effects: [speed:2]
+  smp:
+    display: '&8SMP'
+    description: 'Heavy crystal PvP: netherite, crystals, anchors and totems.'
+    icon: NETHERITE_CHESTPLATE
+    arena: build
+    build: true
+    duel-only: true
+    items:
+      - NETHERITE_SWORD 1 sharpness:5 unbreaking:3
+      - ENDER_PEARL 16
+      - END_CRYSTAL 32
+      - OBSIDIAN 64
+      - GLOWSTONE 64
+      - RESPAWN_ANCHOR 32
+      - ENCHANTED_GOLDEN_APPLE 8
+      - TOTEM_OF_UNDYING 3
+      - NETHERITE_HELMET 1 protection:4 unbreaking:3
+      - NETHERITE_CHESTPLATE 1 protection:4 unbreaking:3
+      - NETHERITE_LEGGINGS 1 protection:4 unbreaking:3
+      - NETHERITE_BOOTS 1 protection:4 unbreaking:3 feather_falling:4
+    effects: [speed:2]
+  mace:
+    display: '&bMace'
+    description: 'Density mace and wind charges for aerial smash attacks.'
+    icon: MACE
+    arena: build
+    build: true
+    items:
+      - MACE 1 density:5 wind_burst:3 unbreaking:3
+      - WIND_CHARGE 32
+      - ENDER_PEARL 16
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:3 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:3 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:3 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:3 unbreaking:3 feather_falling:4
+    effects: [speed:2, jump_boost:2]
+  breach:
+    display: '&bBreach'
+    description: 'Breach mace for shredding armour, with wind charges and pearls.'
+    icon: MACE
+    arena: build
+    build: true
+    items:
+      - MACE 1 breach:4 wind_burst:3 unbreaking:3
+      - WIND_CHARGE 32
+      - ENDER_PEARL 16
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:3 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:3 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:3 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:3 unbreaking:3 feather_falling:4
+    effects: [speed:2, jump_boost:2]
+  trident:
+    display: '&3Trident'
+    description: 'Loyalty trident with water buckets and strong armour.'
+    icon: TRIDENT
+    arena: build
+    build: true
+    items:
+      - TRIDENT 1 impaling:5 loyalty:3 unbreaking:3
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:2
+      - SHIELD 1
+      - WATER_BUCKET 2
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2 depth_strider:2
+    effects: [speed:2]
+  crossbow:
+    display: '&bCrossbow'
+    description: 'Multishot crossbow bursts with a sword sidearm.'
+    icon: CROSSBOW
+    arena: build
+    build: true
+    items:
+      - CROSSBOW 1 multishot:1 quick_charge:3 unbreaking:3
+      - ARROW 64
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:2
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:1]
+  vanilla:
+    display: '&fVanilla'
+    description: 'No potion effects: diamond gear, bow, shield and golden apples.'
+    icon: DIAMOND_SWORD
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:2
+      - BOW 1 power:2 unbreaking:2
+      - ARROW 16
+      - GOLDEN_APPLE 4
+      - SHIELD 1
+      - DIAMOND_HELMET 1 protection:1
+      - DIAMOND_CHESTPLATE 1 protection:1
+      - DIAMOND_LEGGINGS 1 protection:1
+      - DIAMOND_BOOTS 1 protection:1
+  iron:
+    display: '&7Iron'
+    description: 'Fast iron gear duel with basic enchants and golden apples.'
+    icon: IRON_CHESTPLATE
+    arena: build
+    build: true
+    items:
+      - IRON_SWORD 1 sharpness:2 unbreaking:2
+      - BOW 1 power:1
+      - ARROW 8
+      - GOLDEN_APPLE 4
+      - IRON_HELMET 1 protection:1
+      - IRON_CHESTPLATE 1 protection:1
+      - IRON_LEGGINGS 1 protection:1
+      - IRON_BOOTS 1 protection:1
+  diamond:
+    display: '&bDiamond'
+    description: 'Diamond gear, pearls and golden apples without potions.'
+    icon: DIAMOND_CHESTPLATE
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:2
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:1]
+  netherite:
+    display: '&8Netherite'
+    description: 'Netherite tank gear with a shield, pearls and golden apples.'
+    icon: NETHERITE_SWORD
+    arena: build
+    build: true
+    items:
+      - NETHERITE_SWORD 1 sharpness:4 unbreaking:3
+      - SHIELD 1
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - NETHERITE_HELMET 1 protection:3 unbreaking:3
+      - NETHERITE_CHESTPLATE 1 protection:3 unbreaking:3
+      - NETHERITE_LEGGINGS 1 protection:3 unbreaking:3
+      - NETHERITE_BOOTS 1 protection:3 unbreaking:3
+    effects: [speed:1]
+  tank:
+    display: '&7Tank'
+    description: 'Maximum protection and resistance for long, grinding fights.'
+    icon: SHIELD
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:3
+      - SHIELD 1
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:4 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:4 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:4 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:4 unbreaking:3
+    effects: [resistance:1]
+  assassin:
+    display: '&dAssassin'
+    description: 'Speed III, jump boost and pearls in light armour.'
+    icon: FEATHER
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:4 unbreaking:3
+      - ENDER_PEARL 16
+      - GOLDEN_APPLE 8
+      - LEATHER_HELMET 1 protection:2 unbreaking:2
+      - LEATHER_CHESTPLATE 1 protection:2 unbreaking:2
+      - LEATHER_LEGGINGS 1 protection:2 unbreaking:2
+      - LEATHER_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:3, jump_boost:1]
+  glass:
+    display: '&cGlass Cannon'
+    description: 'No armour, huge sword damage and speed. Hit first or die.'
+    icon: GLASS
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:5 unbreaking:3
+      - ENDER_PEARL 16
+      - ENCHANTED_GOLDEN_APPLE 4
+    effects: [speed:2]
+  trapper:
+    display: '&8Trapper'
+    description: 'Cobwebs, lava and water buckets to trap and outplay.'
+    icon: COBWEB
+    arena: build
+    build: true
+    duel-only: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - COBWEB 16
+      - LAVA_BUCKET 1
+      - WATER_BUCKET 1
+      - COBBLESTONE 64
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:1]
+  classic:
+    display: '&aClassic'
+    description: 'Sword, bow, fishing rod and golden apples. A bit of everything.'
+    icon: FISHING_ROD
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:2
+      - BOW 1 power:2 unbreaking:2
+      - ARROW 16
+      - FISHING_ROD 1 unbreaking:2
+      - GOLDEN_APPLE 4
+      - DIAMOND_HELMET 1 protection:1
+      - DIAMOND_CHESTPLATE 1 protection:1
+      - DIAMOND_LEGGINGS 1 protection:1
+      - DIAMOND_BOOTS 1 protection:1
+    effects: [speed:1]
+  combo:
+    display: '&eCombo'
+    description: 'Fishing rod combo kit with speed, pearls and golden apples.'
+    icon: FISHING_ROD
+    arena: build
+    build: true
+    items:
+      - FISHING_ROD 1 unbreaking:3
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:3
+    effects: [speed:2]
+  regen:
+    display: '&aRegen'
+    description: 'Splash regeneration and healing potions for sustained fights.'
+    icon: POTION
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:3
+      - ENDER_PEARL 16
+      - SPLASH_POTION 24 potion:strong_regeneration
+      - SPLASH_POTION 6 potion:strong_healing
+      - GOLDEN_APPLE 2
+      - DIAMOND_HELMET 1 protection:2 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:3
+    effects: [speed:2]
+  uhc:
+    display: '&6UHC'
+    description: 'UHC duel: gapples, lava, water, cobwebs, bow and shield.'
+    icon: GOLDEN_APPLE
+    arena: build
+    build: true
+    duel-only: true
+    no-regen: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - DIAMOND_AXE 1 sharpness:1 unbreaking:3
+      - BOW 1 power:2 unbreaking:2
+      - CROSSBOW 1 piercing:1 unbreaking:2
+      - ARROW 16
+      - WATER_BUCKET 2
+      - LAVA_BUCKET 1
+      - COBWEB 8
+      - GOLDEN_APPLE 12
+      - COBBLESTONE 64
+      - SHIELD 1
+      - DIAMOND_HELMET 1 protection:3 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:3 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:3 unbreaking:2
+  shieldless:
+    display: '&6Shieldless UHC'
+    description: 'Fast UHC without a shield: lava, water, cobwebs and gapples.'
     icon: LAVA_BUCKET
+    arena: build
+    build: true
+    duel-only: true
+    no-regen: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - DIAMOND_AXE 1 sharpness:2 unbreaking:3
+      - BOW 1 power:2 unbreaking:2
+      - ARROW 16
+      - WATER_BUCKET 2
+      - LAVA_BUCKET 2
+      - COBWEB 8
+      - GOLDEN_APPLE 12
+      - COBBLESTONE 64
+      - DIAMOND_HELMET 1 protection:3 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:3 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:3 unbreaking:2
+    effects: [speed:1]
+  spear:
+    display: '&bSpear Mace'
+    description: '1.21 spear with Lunge, plus a density mace and wind charges.'
+    icon: NETHERITE_SPEAR
+    arena: build
+    build: true
+    items:
+      - NETHERITE_SPEAR 1 lunge:3 unbreaking:3
+      - MACE 1 density:4 wind_burst:2 unbreaking:3
+      - WIND_CHARGE 24
+      - ENDER_PEARL 16
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:3 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:3 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:3 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:3 unbreaking:3 feather_falling:4
+    effects: [speed:2, jump_boost:2]
+  cart:
+    display: '&cCart'
+    description: 'TNT minecart PvP: lay rails, launch carts and blast your opponent.'
+    icon: TNT_MINECART
+    arena: build
+    build: true
+    duel-only: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:3
+      - RAIL 64
+      - ACTIVATOR_RAIL 8
+      - TNT_MINECART 8
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 blast_protection:3 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 blast_protection:3 unbreaking:2
+      - DIAMOND_LEGGINGS 1 blast_protection:3 unbreaking:2
+      - DIAMOND_BOOTS 1 blast_protection:3 unbreaking:2
+    effects: [speed:1]
+  diamondpot:
+    display: '&bDiamond Potion'
+    description: 'Diamond potion duel with healing, strength and swiftness.'
+    icon: SPLASH_POTION
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - ENDER_PEARL 16
+      - SPLASH_POTION 20 potion:strong_healing
+      - SPLASH_POTION 4 potion:strong_swiftness
+      - SPLASH_POTION 4 potion:strong_strength
+      - GOLDEN_APPLE 8
+      - COOKED_BEEF 64
+      - DIAMOND_HELMET 1 protection:2 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:3
+    effects: [speed:2]
+  netheritepot:
+    display: '&8Netherite Potion'
+    description: 'Netherite potion duel with totems, pearls and strong potions.'
+    icon: NETHERITE_SWORD
+    arena: build
+    build: true
+    items:
+      - NETHERITE_SWORD 1 sharpness:4 unbreaking:3
+      - ENDER_PEARL 16
+      - SPLASH_POTION 16 potion:strong_healing
+      - SPLASH_POTION 4 potion:strong_swiftness
+      - SPLASH_POTION 4 potion:strong_strength
+      - GOLDEN_APPLE 16
+      - TOTEM_OF_UNDYING 1
+      - COOKED_BEEF 64
+      - NETHERITE_HELMET 1 protection:3 unbreaking:3
+      - NETHERITE_CHESTPLATE 1 protection:3 unbreaking:3
+      - NETHERITE_LEGGINGS 1 protection:3 unbreaking:3
+      - NETHERITE_BOOTS 1 protection:3 unbreaking:3
+    effects: [speed:2]
+  pearl:
+    display: '&dPearl Fight'
+    description: 'Fast pearl fights with lots of ender pearls, gapples and speed.'
+    icon: ENDER_PEARL
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - ENDER_PEARL 32
+      - GOLDEN_APPLE 16
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:2]
+  skywars:
+    display: '&bSky Wars'
+    description: 'SkyWars-style kit with blocks, rod, bow, pearls and water.'
+    icon: GRASS_BLOCK
+    arena: build
+    build: true
+    duel-only: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:3
+      - BOW 1 power:2 unbreaking:2
+      - ARROW 16
+      - FISHING_ROD 1 unbreaking:2
+      - WATER_BUCKET 1
+      - COBBLESTONE 64
+      - OAK_PLANKS 64
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2 feather_falling:3
+    effects: [speed:1]
+  sg:
+    display: '&6SG'
+    description: 'Survival Games style: iron gear, rod, bow and golden apples.'
+    icon: IRON_SWORD
+    arena: build
+    build: true
+    items:
+      - IRON_SWORD 1 sharpness:1 unbreaking:2
+      - BOW 1 power:1 unbreaking:1
+      - ARROW 8
+      - FISHING_ROD 1 unbreaking:2
+      - GOLDEN_APPLE 4
+      - IRON_HELMET 1 protection:1
+      - IRON_CHESTPLATE 1 protection:1
+      - IRON_LEGGINGS 1 protection:1
+      - IRON_BOOTS 1 protection:1
+    effects: [speed:1]
+  sword:
+    display: '&bSword'
+    description: 'Pure sword and shield duel with golden apples and speed.'
+    icon: DIAMOND_SWORD
+    arena: build
+    build: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:3 unbreaking:3
+      - SHIELD 1
+      - GOLDEN_APPLE 12
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:2]
+  heroes:
+    display: '&6Heroes'
+    description: 'Overpowered kit: god sword, bow, crossbow, blocks and lava.'
+    icon: BOW
+    arena: build
+    build: true
+    duel-only: true
+    items:
+      - DIAMOND_SWORD 1 sharpness:5 fire_aspect:2 unbreaking:3
+      - DIAMOND_AXE 1 sharpness:4 unbreaking:3
+      - BOW 1 power:5 flame:1 infinity:1 unbreaking:3
+      - ARROW 1
+      - CROSSBOW 1 piercing:4 quick_charge:3 unbreaking:3
+      - GOLDEN_APPLE 32
+      - COBWEB 16
+      - OAK_PLANKS 64
+      - COBBLESTONE 64
+      - WATER_BUCKET 2
+      - LAVA_BUCKET 1
+      - ENDER_PEARL 16
+      - SHIELD 1
+      - DIAMOND_HELMET 1 protection:4 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:4 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:4 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:4 unbreaking:3
+    effects: [speed:2]
+  onlysword:
+    display: '&cOnly Sword'
+    description: 'No healing or potions: sword with sweeping edge and full protection.'
+    icon: DIAMOND_SWORD
+    arena: build
     build: true
     no-regen: true
-    arena: build
     items:
-      - DIAMOND_SWORD 1 sharpness:3
-      - BOW 1 power:1
-      - WATER_BUCKET 1
-      - LAVA_BUCKET 1
-      - COBBLESTONE 64
-      - COBWEB 8
-      - GOLDEN_APPLE 6
-      - DIAMOND_AXE 1
-      - ARROW 16
-      - DIAMOND_HELMET 1 protection:2
-      - DIAMOND_CHESTPLATE 1 protection:2
-      - DIAMOND_LEGGINGS 1 protection:2
-      - DIAMOND_BOOTS 1 protection:2
+      - DIAMOND_SWORD 1 sharpness:4 sweeping_edge:3 unbreaking:3
+      - DIAMOND_HELMET 1 protection:4 unbreaking:3
+      - DIAMOND_CHESTPLATE 1 protection:4 unbreaking:3
+      - DIAMOND_LEGGINGS 1 protection:4 unbreaking:3
+      - DIAMOND_BOOTS 1 protection:4 unbreaking:3
+  sniper:
+    display: '&aSniper'
+    description: 'Power V bow with punch and flame, plus a sword backup.'
+    icon: BOW
+    arena: build
+    build: true
+    items:
+      - BOW 1 power:5 punch:2 flame:1 unbreaking:3
+      - ARROW 64
+      - DIAMOND_SWORD 1 sharpness:2 unbreaking:2
+      - ENDER_PEARL 8
+      - GOLDEN_APPLE 8
+      - DIAMOND_HELMET 1 protection:2 unbreaking:2
+      - DIAMOND_CHESTPLATE 1 protection:2 unbreaking:2
+      - DIAMOND_LEGGINGS 1 protection:2 unbreaking:2
+      - DIAMOND_BOOTS 1 protection:2 unbreaking:2
+    effects: [speed:2]

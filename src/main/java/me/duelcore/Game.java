@@ -5,6 +5,8 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -16,6 +18,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -47,6 +50,11 @@ class Game implements Listener {
         return hit != null && System.currentTimeMillis() - hit.time < 10_000;
     }
 
+    private boolean hasTotem(Player p) {
+        return p.getInventory().getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING
+                || p.getInventory().getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING;
+    }
+
     private boolean builder(Player p) { return p.getGameMode() == GameMode.CREATIVE; }
 
     /** Clears all match state and gear. Does not teleport. */
@@ -69,6 +77,7 @@ class Game implements Listener {
         p.setSaturation(10);
         p.setFireTicks(0);
         p.setFallDistance(0);
+        p.setCooldown(Material.ENDER_PEARL, 0);
     }
 
     void toSpawn(Player p) {
@@ -83,7 +92,7 @@ class Game implements Listener {
         Location spawn = core.getConfig().getLocation("ffa");
         if (spawn == null) { Core.msg(p, "FFA spawn isn't set."); return; }
         if (!core.kits.exists(kit)) { Core.msg(p, "Unknown kit."); return; }
-        if (!core.kits.mode(kit).isEmpty() || core.kits.isBuild(kit)) { Core.msg(p, "That kit is duels only."); return; }
+        if (!core.kits.isFfaAllowed(kit)) { Core.msg(p, "That kit isn't available in FFA."); return; }
         if (busy(p)) { Core.msg(p, "Use /leave first."); return; }
         reset(p);
         p.setGameMode(GameMode.ADVENTURE);
@@ -169,6 +178,7 @@ class Game implements Listener {
         }
         // intercept lethal damage so nobody sees the death screen
         if (e.getFinalDamage() >= p.getHealth()) {
+            if (hasTotem(p)) return; // let vanilla consume the totem
             e.setCancelled(true);
             die(p);
         }
@@ -209,32 +219,56 @@ class Game implements Listener {
                 && core.match.spectating(e.getPlayer())) e.setCancelled(true);
     }
 
+    private boolean interactive(Block block) {
+        Material type = block.getType();
+        if (type == Material.RESPAWN_ANCHOR || type == Material.RAIL || type == Material.POWERED_RAIL
+                || type == Material.DETECTOR_RAIL || type == Material.ACTIVATOR_RAIL) return false;
+        return type.isInteractable() || block.getState() instanceof org.bukkit.inventory.InventoryHolder;
+    }
+
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
         Player p = e.getPlayer();
-        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && !builder(p)) e.setUseInteractedBlock(Event.Result.DENY);
+        String kit = core.match.inDuel(p) ? core.match.kit(p) : ffa.get(p.getUniqueId());
+        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && !builder(p)) {
+            Block clicked = e.getClickedBlock();
+            boolean build = kit != null && core.kits.isBuild(kit);
+            if (!build || (clicked != null && interactive(clicked))) {
+                e.setUseInteractedBlock(Event.Result.DENY);
+            }
+        }
         if (core.match.frozen(p) || editing.containsKey(p.getUniqueId())) { e.setCancelled(true); return; }
         if (!busy(p) && core.ui.useItem(p, e.getItem())) { e.setCancelled(true); return; }
         boolean right = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
-        String kit = core.match.inDuel(p) ? core.match.kit(p) : ffa.get(p.getUniqueId());
-        if (right && kit != null && core.kits.isSoup(kit) && e.getItem() != null
-                && e.getItem().getType() == Material.MUSHROOM_STEW) {
+        EquipmentSlot hand = e.getHand() == null ? EquipmentSlot.HAND : e.getHand();
+        ItemStack held = hand == EquipmentSlot.OFF_HAND
+                ? p.getInventory().getItemInOffHand() : p.getInventory().getItemInMainHand();
+        if (right && kit != null && core.kits.isSoup(kit) && held != null
+                && held.getType() == Material.MUSHROOM_STEW) {
             double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
             if (p.getHealth() >= max) return;
             e.setCancelled(true);
             p.setHealth(Math.min(max, p.getHealth() + 7));
-            e.getItem().setType(Material.BOWL);
+            ItemStack bowl = new ItemStack(Material.BOWL);
+            if (hand == EquipmentSlot.OFF_HAND) p.getInventory().setItemInOffHand(bowl);
+            else p.getInventory().setItemInMainHand(bowl);
         }
     }
 
     @EventHandler
     public void onCommand(PlayerCommandPreprocessEvent e) {
         Player p = e.getPlayer();
-        if (!core.match.inDuel(p) && !ffa.containsKey(p.getUniqueId()) || p.hasPermission("duelcore.admin")) return;
+        boolean fighting = core.match.inDuel(p) || ffa.containsKey(p.getUniqueId());
+        boolean isEditing = editing.containsKey(p.getUniqueId());
+        if ((!fighting && !isEditing) || p.hasPermission("duelcore.admin")) return;
         String cmd = e.getMessage().split(" ")[0].toLowerCase();
-        if (!List.of("/leave", "/spawn", "/lobby", "/hub", "/msg", "/r").contains(cmd)) {
+        List<String> allowed = fighting
+                ? List.of("/leave", "/spawn", "/lobby", "/hub", "/msg", "/r")
+                : List.of("/savekit", "/leave", "/spawn", "/lobby", "/hub");
+        if (!allowed.contains(cmd)) {
             e.setCancelled(true);
-            Core.msg(e.getPlayer(), "Commands are blocked while fighting. Use /leave.");
+            Core.msg(p, fighting ? "Commands are blocked while fighting. Use /leave."
+                    : "Commands are blocked while editing. Use /savekit or /leave.");
         }
     }
 
@@ -289,6 +323,16 @@ class Game implements Listener {
 
     @EventHandler
     public void onArrowPickup(PlayerPickupArrowEvent e) { e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPearl(ProjectileLaunchEvent e) {
+        if (!(e.getEntity() instanceof EnderPearl pearl) || !(pearl.getShooter() instanceof Player p)) return;
+        int ticks = Math.max(0, core.getConfig().getInt("pearl-cooldown", 16)) * 20;
+        // next tick, so vanilla's 1s cooldown doesn't overwrite it
+        Bukkit.getScheduler().runTask(core, () -> {
+            if (busy(p)) p.setCooldown(Material.ENDER_PEARL, ticks);
+        });
+    }
 
     @EventHandler
     public void onSpawn(CreatureSpawnEvent e) {

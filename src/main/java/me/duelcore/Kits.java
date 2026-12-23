@@ -1,5 +1,6 @@
 package me.duelcore;
 
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -32,6 +33,27 @@ class Kits {
 
     boolean isSoup(String kit) {
         return core.getConfig().getBoolean("kits." + kit + ".soup");
+    }
+
+    boolean isDuelOnly(String kit) {
+        return core.getConfig().getBoolean("kits." + kit + ".duel-only");
+    }
+
+    boolean isFfaAllowed(String kit) {
+        if (!exists(kit) || !mode(kit).isEmpty() || isDuelOnly(kit)) return false;
+        List<String> pool = core.getConfig().getStringList("ffa-kits");
+        return pool.isEmpty() || pool.contains(kit);
+    }
+
+    String display(String kit) {
+        String display = core.getConfig().getString("kits." + kit + ".display", "");
+        if (display == null || display.isBlank()) return "§b" + kit;
+        return ChatColor.translateAlternateColorCodes('&', display);
+    }
+
+    String description(String kit) {
+        String description = core.getConfig().getString("kits." + kit + ".description", "");
+        return description == null || description.isBlank() ? null : description;
     }
 
     List<String> names() {
